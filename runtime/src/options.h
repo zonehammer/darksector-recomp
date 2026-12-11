@@ -48,6 +48,16 @@ namespace wet::options
     void SetGodMode(bool v);
     bool InfiniteAmmo();
     void SetInfiniteAmmo(bool v);
+    // More of Dark Sector's own development switches (F1 > Cheats, ds_cheats.cpp),
+    // saved in darksector.ini under CheatKey(i).
+    enum Cheat { kCheatEnemyHealth, kCheatTripleWield, kCheatLaserSight, kCheatNoEnemySpawns,
+                 kCheatShowStun, kCheatBrutal, kCheatCount };
+    const char* CheatKey(int i);
+    bool CheatOn(int i);
+    void SetCheat(int i, bool v);
+    // Game speed in percent (the game's Delta.SpeedMultiplier; 100 = normal).
+    int GameSpeed();
+    void SetGameSpeed(int v);
     // Dark Sector: particle effects (sparks, the glaive's hits) updated at most
     // 30 times a second above 30 FPS (ds_effects.cpp), darksector.ini effects_30fps.
     bool Effects30();

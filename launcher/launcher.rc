@@ -9,3 +9,6 @@ CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "launcher.manifest"
 #else
 1 ICON "game.ico"
 #endif
+
+// The banner art (the Black Hole Edition key art, the user's own picture).
+2 RCDATA "banner.jpg"

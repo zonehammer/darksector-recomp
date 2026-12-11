@@ -379,6 +379,44 @@ namespace
     // ---- Settings overlay (F1) and FPS counter, drawn with Xenia's Dear ImGui ----
     std::unique_ptr<xe::ui::ImmediateDrawer> s_immediateDrawer;
     std::unique_ptr<xe::ui::ImGuiDrawer> s_imgui;
+    // The settings overlay's fonts: a real UI font rasterised large (Xenia's
+    // own is a 10 px bitmap font, blurry when scaled up), regular + bold.
+    constexpr float kOverlayFontPx = 32.0f;
+    ImFont* s_fontRegular = nullptr;
+    ImFont* s_fontBold = nullptr;
+    void LoadOverlayFonts(ImGuiIO& io)
+    {
+        static const char* kRegular[] = {
+            "C:\\Windows\\Fonts\\segoeui.ttf", "C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\tahoma.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Regular.ttf", "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        };
+        static const char* kBold[] = {
+            "C:\\Windows\\Fonts\\segoeuib.ttf", "C:\\Windows\\Fonts\\arialbd.ttf", "C:\\Windows\\Fonts\\tahomabd.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Bold.ttf", "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        };
+        static const ImWchar kRanges[] = { 0x0020, 0x00FF, 0x2013, 0x2026, 0x2190, 0x2193, 0 };
+        auto load = [&](const char* const* list, size_t n) -> ImFont* {
+            for (size_t i = 0; i < n; i++)
+                if (std::filesystem::exists(list[i]))
+                {
+                    ImFontConfig cfg;
+                    cfg.OversampleH = 2;
+                    cfg.OversampleV = 1;
+                    if (ImFont* f = io.Fonts->AddFontFromFileTTF(list[i], kOverlayFontPx, &cfg, kRanges))
+                        return f;
+                }
+            return nullptr;
+        };
+        s_fontRegular = load(kRegular, sizeof(kRegular) / sizeof(kRegular[0]));
+        s_fontBold = load(kBold, sizeof(kBold) / sizeof(kBold[0]));
+        if (!s_fontBold)
+            s_fontBold = s_fontRegular;
+        wet::renderer_host::Log(s_fontRegular ? "Overlay: UI font loaded" : "Overlay: no UI font found - Xenia's bitmap font");
+    }
     std::atomic<bool> s_overlayOpen{ false };
     std::atomic<float> s_quitHold{ -1.0f };   // pause menu quit hint (SetQuitHold)
     class OverlayDialog;
@@ -455,7 +493,11 @@ namespace
         {
             // Readable at any window size (Xenia's font is 10 px).
             float scale = std::max(1.5f, io.DisplaySize.y / 540.0f);
-            io.FontGlobalScale = scale;
+            // Text the size Xenia's 10 px font had at this scale (a touch larger
+            // for the UI font's shorter letters).
+            io.FontGlobalScale = s_fontRegular ? scale * 11.0f / kOverlayFontPx : scale;
+            if (s_fontRegular)
+                io.FontDefault = s_fontRegular;
 
             UpdateFps();
             if (wet::options::ShowFps())
@@ -466,7 +508,7 @@ namespace
                              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                                  ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing |
                                  ImGuiWindowFlags_NoNav);
-                ImGui::TextColored(ImVec4(0.92f, 0.22f, 0.22f, 1.0f), "%.0f FPS", fps_);   // Dark Sector red
+                ImGui::TextColored(ImVec4(0.42f, 0.62f, 1.0f, 1.0f), "%.0f FPS", fps_);   // glaive blue, as the launcher
                 ImGui::End();
             }
 
@@ -524,7 +566,7 @@ namespace
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8 * scale);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2 * scale);   // a red edge (Dark Sector)
-            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.78f, 0.16f, 0.17f, 0.9f));
+            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.23f, 0.44f, 0.94f, 0.9f));
             ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, 24 * scale), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
             ImGui::SetNextWindowBgAlpha(0.85f);
             ImGui::Begin("##achievement", nullptr,
@@ -538,7 +580,7 @@ namespace
                 ImGui::SameLine();
             }
             ImGui::BeginGroup();
-            ImGui::TextColored(ImVec4(0.92f, 0.22f, 0.22f, 1.0f), "Achievement unlocked - %uG", s_popup.gamerscore);
+            ImGui::TextColored(ImVec4(0.55f, 0.71f, 1.0f, 1.0f), "Achievement unlocked - %uG", s_popup.gamerscore);
             ImGui::TextUnformatted(s_popup.name.c_str());
             if (!s_popup.description.empty())
                 ImGui::TextDisabled("%s", s_popup.description.c_str());
@@ -818,15 +860,18 @@ namespace
             st.ItemInnerSpacing = ImVec2(6, 4);
             st.WindowTitleAlign = ImVec2(0.0f, 0.5f);
             ImVec4* c = st.Colors;
-            const ImVec4 bg(0.075f, 0.08f, 0.095f, 0.97f), panel(0.13f, 0.14f, 0.16f, 1.0f),
-                panelHi(0.19f, 0.2f, 0.23f, 1.0f), accent(0.78f, 0.16f, 0.17f, 1.0f), accentHi(0.9f, 0.24f, 0.24f, 1.0f),
-                text(0.92f, 0.92f, 0.93f, 1.0f), dim(0.56f, 0.58f, 0.62f, 1.0f);
+            // The launcher's palette (launcher/theme.h, "Black Hole Edition"):
+            // gunmetal black, scuffed steel, the glaive's electric blue.
+            auto rgb = [](int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); };
+            const ImVec4 bg = rgb(11, 13, 17, 0.97f), panel = rgb(27, 31, 39), panelHi = rgb(40, 46, 58),
+                         accent = rgb(58, 112, 240), accentHi = rgb(140, 182, 255), text = rgb(228, 230, 234),
+                         dim = rgb(138, 146, 160);
             c[ImGuiCol_Text] = text;
             c[ImGuiCol_TextDisabled] = dim;
             c[ImGuiCol_WindowBg] = bg;
             c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
-            c[ImGuiCol_PopupBg] = ImVec4(0.1f, 0.105f, 0.12f, 0.98f);
-            c[ImGuiCol_Border] = ImVec4(1, 1, 1, 0.08f);
+            c[ImGuiCol_PopupBg] = rgb(17, 20, 26, 0.98f);
+            c[ImGuiCol_Border] = rgb(57, 65, 78, 0.9f);
             c[ImGuiCol_FrameBg] = panel;
             c[ImGuiCol_FrameBgHovered] = panelHi;
             c[ImGuiCol_FrameBgActive] = panelHi;
@@ -842,7 +887,7 @@ namespace
             c[ImGuiCol_Header] = panel;
             c[ImGuiCol_HeaderHovered] = panelHi;
             c[ImGuiCol_HeaderActive] = accent;
-            c[ImGuiCol_Separator] = ImVec4(1, 1, 1, 0.08f);
+            c[ImGuiCol_Separator] = rgb(57, 65, 78);
             c[ImGuiCol_Tab] = ImVec4(0, 0, 0, 0);
             c[ImGuiCol_TabHovered] = panelHi;
             c[ImGuiCol_TabActive] = accent;
@@ -1326,14 +1371,6 @@ namespace
                 bool vibration = wet::options::Vibration();
                 if (RowCheck("Vibration", &vibration))
                     wet::options::SetVibration(vibration);
-#if GAME_DS
-                bool god = wet::options::GodMode();
-                if (RowCheck("God mode", &god, "For testing: the game's own cheat - you take no damage."))
-                    wet::options::SetGodMode(god);
-                bool ammo = wet::options::InfiniteAmmo();
-                if (RowCheck("Infinite ammo", &ammo, "For testing: the game's own cheat."))
-                    wet::options::SetInfiniteAmmo(ammo);
-#endif
                 bool aim = wet::options::MouseAim();
                 if (RowCheck("Mouse aim", &aim, "The mouse turns the camera and aims. F1 or Alt+Tab frees the cursor."))
                     wet::options::SetMouseAim(aim);
@@ -1369,6 +1406,60 @@ namespace
             DrawKeyboard();
         }
 
+#if GAME_DS
+        // Cheats: Dark Sector's own development switches, left in the retail
+        // game (ds_cheats.cpp). They take effect at once.
+        void TabCheats()
+        {
+            ImGui::TextDisabled("The game's own development cheats. They take effect at once.");
+            ImGui::Spacing();
+            if (BeginRows("cheats"))
+            {
+                bool god = wet::options::GodMode();
+                if (RowCheck("God mode", &god, "You take no damage."))
+                    wet::options::SetGodMode(god);
+                bool ammo = wet::options::InfiniteAmmo();
+                if (RowCheck("Infinite ammo", &ammo, "Your ammo never runs out."))
+                    wet::options::SetInfiniteAmmo(ammo);
+                struct Item
+                {
+                    int cheat;
+                    const char* label;
+                    const char* help;
+                };
+                static const Item kItems[] = {
+                    { wet::options::kCheatEnemyHealth, "Enemy health bars", "A health bar over every enemy." },
+                    { wet::options::kCheatLaserSight, "Laser sight", "A laser beam from your gun's barrel." },
+                    { wet::options::kCheatTripleWield, "Triple wield", "Carry a third gun when you pick one up." },
+                    { wet::options::kCheatShowStun, "Show stun", "Shows when an enemy is stunned and open to a finisher." },
+                    { wet::options::kCheatNoEnemySpawns, "No enemy spawns", "Enemies that would spawn in don't. Can stop a fight (or a door) from finishing - turn off if stuck." },
+                    { wet::options::kCheatBrutal, "Brutal difficulty", "Starting or loading a game puts it on Brutal - no need to finish the game first." },
+                };
+                for (const Item& it : kItems)
+                {
+                    bool on = wet::options::CheatOn(it.cheat);
+                    if (RowCheck(it.label, &on, it.help))
+                        wet::options::SetCheat(it.cheat, on);
+                }
+                int speed = wet::options::GameSpeed(), pick = speed;
+                Row("Game speed", "100% is normal. Lower for slow motion, higher to fast-forward.");
+                ImGui::SliderInt("##speed", &pick, 25, 200, "%d%%");
+                if (pick != speed)
+                    wet::options::SetGameSpeed(pick);
+                ImGui::EndTable();
+            }
+            ImGui::Spacing();
+            if (ImGui::Button("All off"))
+            {
+                wet::options::SetGodMode(false);
+                wet::options::SetInfiniteAmmo(false);
+                for (int i = 0; i < wet::options::kCheatCount; i++)
+                    wet::options::SetCheat(i, false);
+                wet::options::SetGameSpeed(100);
+            }
+        }
+#endif
+
         void DrawSettings(ImGuiIO& io, float scale)
         {
             ApplyStyle(scale);
@@ -1378,11 +1469,41 @@ namespace
             float width = std::min(em * 44, io.DisplaySize.x * 0.95f);
             ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0), ImVec2(width, io.DisplaySize.y * 0.9f));
             bool open = true;
-            if (!ImGui::Begin("Dark Sector Recompiled " WET_VERSION "###settings", &open,
-                              ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize))
+            if (!ImGui::Begin("Dark Sector Recompiled###settings", &open,
+                              ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar))
             {
                 ImGui::End();
                 return;
+            }
+            {
+                // Header, as the launcher's banner: DARK SECTOR in bone white,
+                // BLACK HOLE EDITION in steel grey, the version, a close button,
+                // and a glaive-blue rule that fades out to the middle.
+                ImGui::PushFont(s_fontBold ? s_fontBold : ImGui::GetFont());
+                ImGui::SetWindowFontScale(1.3f);
+                ImGui::TextColored(ImVec4(0.9f, 0.91f, 0.93f, 1.0f), "DARK SECTOR");
+                ImGui::SameLine(0, em * 0.4f);
+                ImGui::TextColored(ImVec4(0.55f, 0.59f, 0.66f, 1.0f), "BLACK HOLE EDITION");
+                ImGui::SetWindowFontScale(1.0f);
+                ImGui::PopFont();
+                ImGui::SameLine();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextDisabled("%s", WET_VERSION);
+                float closeW = ImGui::GetFrameHeight();
+                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - closeW);
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+                if (ImGui::Button("X##close", ImVec2(closeW, closeW)))
+                    open = false;
+                ImGui::PopStyleColor();
+                ImVec2 a = ImGui::GetCursorScreenPos();
+                float w = ImGui::GetContentRegionAvail().x;
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                float h = 2 * scale;
+                dl->AddRectFilledMultiColor(a, ImVec2(a.x + w * 0.5f, a.y + h), IM_COL32(24, 48, 140, 30),
+                                            IM_COL32(90, 140, 255, 255), IM_COL32(90, 140, 255, 255), IM_COL32(24, 48, 140, 30));
+                dl->AddRectFilledMultiColor(ImVec2(a.x + w * 0.5f, a.y), ImVec2(a.x + w, a.y + h), IM_COL32(90, 140, 255, 255),
+                                            IM_COL32(24, 48, 140, 30), IM_COL32(24, 48, 140, 30), IM_COL32(90, 140, 255, 255));
+                ImGui::Dummy(ImVec2(w, 4 * scale));
             }
             if (ImGui::BeginTabBar("tabs", ImGuiTabBarFlags_FittingPolicyResizeDown))
             {
@@ -1394,6 +1515,9 @@ namespace
 #endif
                 if (ImGui::BeginTabItem("Performance")) { ImGui::Spacing(); TabPerformance(); ImGui::EndTabItem(); }
                 if (ImGui::BeginTabItem("Controls")) { ImGui::Spacing(); TabControls(); ImGui::EndTabItem(); }
+#if GAME_DS
+                if (ImGui::BeginTabItem("Cheats")) { ImGui::Spacing(); TabCheats(); ImGui::EndTabItem(); }
+#endif
                 if (ImGui::BeginTabItem("Achievements")) { ImGui::Spacing(); DrawAchievements(scale); ImGui::EndTabItem(); }
                 ImGui::EndTabBar();
             }
@@ -1405,8 +1529,8 @@ namespace
             ImGui::TextDisabled("Saved automatically  \xC2\xB7  F1 closes");
             float quitWidth = ImGui::CalcTextSize("Quit to desktop").x + ImGui::GetStyle().FramePadding.x * 2;
             ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - quitWidth);
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.12f, 0.13f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.75f, 0.17f, 0.18f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.11f, 0.22f, 0.6f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.2f, 0.38f, 0.88f, 1.0f));
             if (ImGui::Button("Quit to desktop"))
                 ImGui::OpenPopup("Quit Dark Sector?");
             ImGui::PopStyleColor(2);
@@ -1456,6 +1580,7 @@ namespace
         }
         s_immediateDrawer->SetPresenter(presenter);
         s_imgui = std::make_unique<xe::ui::ImGuiDrawer>(s_window->window.get(), 64);
+        LoadOverlayFonts(s_imgui->GetIO());   // before the font texture is built
         s_imgui->SetPresenterAndImmediateDrawer(presenter, s_immediateDrawer.get());
         ApplyPostProcessing();
         if (wet::options::Fullscreen())

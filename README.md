@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.jpg" alt="Dark Sector Recompiled - Black Hole Edition, native PC port" width="100%"></p>
+
 # Dark Sector Recompiled
 
 A work-in-progress native Windows port of **Dark Sector** (Xbox 360, 2008) made by **static
@@ -37,7 +39,10 @@ game's exe).
 - Skips the startup logos; the game's network checks answered offline (no 30-second wait).
 - Some of the game's own graphics settings as switches (F1 > Game): cascaded shadows
   (a big speed-up at high resolutions), soft shadow edges, depth of field in play.
-- Testing cheats: god mode and infinite ammo (the game's own).
+- Cheats (F1 > Cheats), all the game's own development switches: god mode, infinite ammo, enemy health
+  bars, laser sight, triple wield, show stun, no enemy spawns, Brutal difficulty without finishing the
+  game, and a game speed slider (25-200%).
+- Black Hole Edition look: the launcher and the F1 menu share one theme (gunmetal and glaive blue).
 - Saves in `game\hdd` with automatic backups; achievements with pop-ups.
 - Settings overlay (F1), screenshots (F12), brightness / contrast / gamma / colour.
 - Launcher with settings, save backups and one-click updates.
