@@ -449,9 +449,9 @@ namespace wet::theme
         };
         // Title, right-aligned at the top: bold condensed capitals with a shadow.
         int pad = h / 12;
-        HFONT big = font(h * 17 / 100, FW_BOLD, L"Bahnschrift SemiBold Condensed");
-        HFONT small = font(h * 8 / 100, FW_SEMIBOLD, L"Bahnschrift");
-        HGDIOBJ oldFont = SelectObject(dc, big);
+        HFONT titleFont = font(h * 17 / 100, FW_BOLD, L"Bahnschrift SemiBold Condensed");
+        HFONT subFont = font(h * 8 / 100, FW_SEMIBOLD, L"Bahnschrift");
+        HGDIOBJ oldFont = SelectObject(dc, titleFont);
         RECT t{ 0, pad, w - pad, pad + h * 2 / 10 };
         auto text = [&](const wchar_t* s, RECT r, COLORREF c) {
             RECT sh = r;
@@ -462,13 +462,13 @@ namespace wet::theme
             DrawTextW(dc, s, -1, &r, DT_RIGHT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
         };
         text(L"DARK SECTOR", t, kText);
-        SelectObject(dc, small);
+        SelectObject(dc, subFont);
         RECT s{ 0, t.bottom, w - pad, t.bottom + h / 8 };
         std::wstring sub = std::wstring(L"R E C O M P I L E D") + (version && *version ? L"   \u00B7   v" + std::wstring(version) : L"");
         text(sub.c_str(), s, kGlaiveHot);
         SelectObject(dc, oldFont);
-        DeleteObject(big);
-        DeleteObject(small);
+        DeleteObject(titleFont);
+        DeleteObject(subFont);
         // The rule along the bottom: deep blue at the ends, bright under the glaive.
         int rule = std::max(2, h / 75);
         for (int x = 0; x < w; x++)
