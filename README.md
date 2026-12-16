@@ -46,6 +46,11 @@ game's exe).
 - Saves in `game\hdd` with automatic backups; achievements with pop-ups.
 - Settings overlay (F1), screenshots (F12), brightness / contrast / gamma / colour.
 - Launcher with settings, save backups and one-click updates.
+- Handheld preset (launcher and F1) for ROG Ally-class PCs: 720p upscaled with AMD FSR, FXAA,
+  40 FPS, V-Sync on, shaders built before play. 40 FPS is in both frame rate lists. (0.1.5)
+- Even frame pacing: with V-Sync on and a frame rate that divides the screen's refresh rate (40 at
+  120 Hz, 30 or 60 at 60 Hz) every frame stays on screen for the same time, so 40 FPS is smooth on
+  fixed-refresh screens such as the ROG Ally X. (0.1.5)
 
 ## Installing (Windows 10/11, 64-bit)
 
