@@ -32,19 +32,22 @@ game's exe).
   keep updating 30 times a second so they look as the game intended (F1 > Game).
 - Ultrawide (21:9, 32:9) with the HUD and menus kept 16:9 in the middle, and a field of
   view slider.
-- Controllers through SDL (Xbox, PlayStation and others) with rumble; keyboard and mouse
+- Controllers through SDL 2.30 (Xbox, PlayStation including the DualSense Edge, and others) with rumble; keyboard and mouse
   with native mouse look and rebindable keys.
 - Button prompts that match what you play with: Xbox, PlayStation (the game's own PS3
   art), or keyboard / mouse keys that follow your bindings.
 - Skips the startup logos; the game's network checks answered offline (no 30-second wait).
 - Some of the game's own graphics settings as switches (F1 > Game): cascaded shadows
   (a big speed-up at high resolutions), soft shadow edges, depth of field in play.
-- Cheats (F1 > Cheats), all the game's own development switches: god mode, infinite ammo, enemy health
+- Cheats (launcher Cheats section and F1 > Cheats, both saved to the same ini), all the game's own development switches: god mode, infinite ammo, enemy health
   bars, laser sight, triple wield, show stun, no enemy spawns, Brutal difficulty without finishing the
   game, and a game speed slider (25-200%).
 - Black Hole Edition look: the launcher and the F1 menu share one theme (gunmetal and glaive blue).
 - Saves in `game\hdd` with automatic backups; achievements with pop-ups.
 - Settings overlay (F1), screenshots (F12), brightness / contrast / gamma / colour.
+  Hold **Back + Start** on a controller to open the F1 menu: d-pad or left stick moves, A picks, B goes back or closes, LB / RB change tab.
+- The launcher and the F1 menu show the same settings and save to the same `darksector.ini`.
+- The diagnostic keys (F3, F7-F10) only work with `DS_DEBUG_KEYS=1` set.
 - Launcher with settings, save backups and one-click updates.
 - Handheld preset (launcher and F1) for ROG Ally-class PCs: 720p upscaled with AMD FSR, FXAA,
   40 FPS, V-Sync on, shaders built before play. 40 FPS is in both frame rate lists. (0.1.5)
