@@ -2,6 +2,10 @@
 
 # Dark Sector Recompiled
 
+<p align="center">
+  <a href="https://ko-fi.com/zonehammer"><img src="https://img.shields.io/badge/Tip%20me%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Tip me on Ko-fi"></a>
+</p>
+
 A work-in-progress native Windows port of **Dark Sector** (Xbox 360, 2008) made by **static
 recompilation**: the game's PowerPC code is translated to C++ and compiled for x64, then
 run on a small runtime that plays the part of the console. Graphics and audio use
